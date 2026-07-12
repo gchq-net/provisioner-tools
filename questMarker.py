@@ -10,7 +10,7 @@ PIN_STATUS_LED = provisioner.provisioner_pinmap.HEXPANSION_LS1
 PIN_EEPROM_WP = provisioner.provisioner_pinmap.HEXPANSION_LS2
 
 
-ATSHA_CONFIG = [
+ATSHA_CONFIG_REV_1 = [
     0xC8,  # I2C Address (default)
     0x00,  # CheckMacConfig (use rand in nonces for read/write)
     0xAA,  # OTPmode (locked)
@@ -23,6 +23,50 @@ ATSHA_CONFIG = [
     0x00, 0x4E,  # Slot 5 (public, enc write by slot E)
     0x00, 0x4E,  # Slot 6 (public, enc write by slot E)
     0x00, 0x4E,  # Slot 7 (public, enc write by slot E)
+    0xC9, 0x4F,  # slot 8 (secret, enc read by slot 9, enc write by slot F)
+    0x80, 0x4F,  # Slot 9 (secret, enc write by slot F)
+    0xCB, 0x4E,  # slot A (secret, enc read by slot B, enc write by slot E)
+    0x80, 0x4E,  # Slot B (secret, enc write by slot E)
+    0xCD, 0x4E,  # slot C (secret, enc read by slot D, enc write by slot E)
+    0x80, 0x4E,  # Slot D (secret, enc write by slot E)
+    0x90, 0x4F,  # slot E (secret, check only, enc write by slot F)
+    0x90, 0x80,   # slot F (secret, check only, never write)
+    0xFF,  # UseFlag 0
+    0x00,  # UpdateCount 0
+    0xFF,  # UseFlag 1
+    0x00,  # UpdateCount 1
+    0xFF,  # UseFlag 2
+    0x00,  # UpdateCount 2
+    0xFF,  # UseFlag 3
+    0x00,  # UpdateCount 3
+    0xFF,  # UseFlag 4
+    0x00,  # UpdateCount 4
+    0xFF,  # UseFlag 5
+    0x00,  # UpdateCount 5
+    0xFF,  # UseFlag 6
+    0x00,  # UpdateCount 6
+    0xFF,  # UseFlag 7
+    0x00,  # UpdateCount 7
+    0xFF, 0xFF, 0xFF, 0xFF,  # LastKeyUse 0-3
+    0xFF, 0xFF, 0xFF, 0xFF,  # LastKeyUse 4-7
+    0xFF, 0xFF, 0xFF, 0xFF,  # LastKeyUse 8-11
+    0xFF, 0xFF, 0xFF, 0xFF,  # LastKeyUse 12-15
+]
+
+
+ATSHA_CONFIG = [
+    0xC8,  # I2C Address (default)
+    0x00,  # CheckMacConfig (use rand in nonces for read/write)
+    0xAA,  # OTPmode (locked)
+    0x00,  # SelectorMode
+    0x80, 0x4F,  # Slot 0 (secret, enc write by slot F)
+    0x80, 0x4F,  # Slot 1 (secret, enc write by slot F)
+    0x80, 0x4E,  # Slot 2 (secret, enc write by slot E)
+    0x80, 0x4E,  # Slot 3 (secret, enc write by slot E)
+    0x00, 0x4E,  # Slot 4 (public, enc write by slot E)
+    0x00, 0x4E,  # Slot 5 (public, enc write by slot E)
+    0x00, 0x4E,  # Slot 6 (public, enc write by slot E)
+    0x80, 0x6E,  # Slot 7 (secret, enc write by slot E, derivable rolled, new for 2026)
     0xC9, 0x4F,  # slot 8 (secret, enc read by slot 9, enc write by slot F)
     0x80, 0x4F,  # Slot 9 (secret, enc write by slot F)
     0xCB, 0x4E,  # slot A (secret, enc read by slot B, enc write by slot E)
@@ -260,8 +304,11 @@ class quest_marker:
         config = self.crypto.read_config()
 
         if (config[16:84] != ATSHA_CONFIG):
-            print("config mismatch")
-            configCorrect = False
+            if (config[16:84] != ATSHA_CONFIG_REV_1):
+                print("config mismatch")
+                configCorrect = False
+            else:
+                print("config mismatch, but matches rev 1 config")
 
         # validate data
 
@@ -294,8 +341,14 @@ class quest_marker:
             configCorrect = False
 
         # check EEPROM filesystem
+        if board_serial <= 100:
+            # Rev 1 boards have 1k EEPROM
+            eeprom_size = 1024*8
+        else:
+            # Rev 2 / 2u boards have 2k EEPROM
+            eeprom_size = 2048*8
 
-        fs_data = self.eeprom.readAddr(32, (1024*8) - 32)
+        fs_data = self.eeprom.readAddr(32, eeprom_size - 32)
 
         if not eeprom.check_littlefs_dump_against_file(fs_data):
             print("EEPROM litltefs mismatch")
