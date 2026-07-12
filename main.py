@@ -265,8 +265,8 @@ def provision_multiple_hexpansions(ctx, starting_id: str):
 
 @cli.command
 @click.pass_context
-def update_multiple_eeproms(ctx, ):
-    """update the eeproms of a set of hexpansions"""
+def update_multiple_provisioned(ctx, ):
+    """update the eeproms and slot 0 of a set of hexpansions"""
 
     device = provisioner.provisioner()
     quest_marker = questMarker.quest_marker(device)
@@ -284,16 +284,28 @@ def update_multiple_eeproms(ctx, ):
             quest_marker.write_eeprom(board_serial)
             print("update complete ({:04X})".format(board_serial))
 
+            div_key = quest_marker.crypto.generate_diversified_key(
+                ctx.obj['keys'][0x00],
+                0x00
+            )
+
+            quest_marker.crypto.sendWake()
+
+            quest_marker.crypto.encrypted_write(
+                0x00, div_key, 0x0F,
+                ctx.obj['keys'][0x0F]
+            )
+
             checks = quest_marker.check_config(ctx.obj['keys'])
 
             if checks:
                 print("checks passed")
             else:
-                print("Config checks failed ({:04X})".format(serial))
+                print("Config checks failed ({:04X})".format(board_serial))
 
             device.set_status_led(True)
         except Exception as e:
-            print("FAILED TO PROVISION ({:04X})".format(serial))
+            print("FAILED TO UPDATE")
             print(e)
 
         device.wait_for_no_detect()
