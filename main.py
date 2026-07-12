@@ -319,6 +319,18 @@ def update_config(ctx):
 
 
 @cli.command
+@click.argument("output_file", type=click.Path(dir_okay=False, writable=True))
+def dump_eeprom_littlefs(output_file):
+    """Dumps the EEPROM LittleFS image to a file."""
+    device = provisioner.provisioner()
+    quest_marker = questMarker.quest_marker(device)
+
+    payload_length = quest_marker.dump_littlefs_to_file(output_file)
+
+    print("Dumped {} bytes to {}".format(payload_length, output_file))
+
+
+@cli.command()
 @click.argument("board_sn")
 @click.argument("atsha_sn")
 @click.pass_context

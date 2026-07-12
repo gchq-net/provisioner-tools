@@ -33,6 +33,27 @@ def generate_header_data(serial: int):
     return header
 
 
+def get_littlefs_payload_length(header_data):
+    """Returns the number of bytes that make up the LittleFS image from an EEPROM header."""
+    header_bytes = bytes(header_data)
+    if len(header_bytes) < 16:
+        raise ValueError("EEPROM header is too short")
+
+    fs_offset = int.from_bytes(header_bytes[8:10], 'little')
+    fs_total = int.from_bytes(header_bytes[12:16], 'little')
+
+    if fs_total < fs_offset:
+        raise ValueError("EEPROM header reports an invalid filesystem size")
+
+    return fs_total - fs_offset
+
+
+def write_littlefs_dump_to_file(data, output_path):
+    """Writes a LittleFS dump as hex text to a file."""
+    with open(output_path, "w") as output:
+        output.write(''.join('{:02x}'.format(byte) for byte in data))
+
+
 def check_littlefs_dump_against_file(data):
 
     with open("littlefs_blob", "r") as output:

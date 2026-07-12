@@ -282,6 +282,14 @@ class quest_marker:
 
         self.set_eeprom_wp(True)
 
+    def dump_littlefs_to_file(self, output_path):
+        """Reads the EEPROM LittleFS region and writes it to an output file."""
+        header_data = self.eeprom.readAddr(0, 32)
+        payload_length = eeprom.get_littlefs_payload_length(header_data)
+        littlefs_data = self.eeprom.readAddr(32, payload_length)
+        eeprom.write_littlefs_dump_to_file(littlefs_data, output_path)
+        return payload_length
+
     def provision(self, keys, serial):
         """Performs first time setup for the hexpansion"""
 
