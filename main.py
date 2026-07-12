@@ -263,6 +263,42 @@ def provision_multiple_hexpansions(ctx, starting_id: str):
         device.set_status_led(False)
         serial += 1
 
+@cli.command
+@click.pass_context
+def update_multiple_eeproms(ctx, ):
+    """update the eeproms of a set of hexpansions"""
+
+    device = provisioner.provisioner()
+    quest_marker = questMarker.quest_marker(device)
+
+    while True:
+
+        print("waiting")
+
+        device.wait_for_detect()
+        time.sleep(0.5)
+
+        try:
+            board_serial, atsha_serial = quest_marker.get_serial_numbers()
+
+            quest_marker.write_eeprom(board_serial)
+            print("update complete ({:04X})".format(board_serial))
+
+            checks = quest_marker.check_config(ctx.obj['keys'])
+
+            if checks:
+                print("checks passed")
+            else:
+                print("Config checks failed ({:04X})".format(serial))
+
+            device.set_status_led(True)
+        except Exception as e:
+            print("FAILED TO PROVISION ({:04X})".format(serial))
+            print(e)
+
+        device.wait_for_no_detect()
+        device.set_status_led(False)
+
 
 @cli.command
 @click.pass_context
