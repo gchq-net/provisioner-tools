@@ -1,11 +1,11 @@
 import utils
 
 
-FS_OFFSET = 32
-FS_PAGE_SZE = 32
-FS_TOTAL = 1024*8
+FS_OFFSET = 64
+FS_PAGE_SZE = 64
+FS_TOTAL = 1024*32
 VID = 0xF055
-PID = 0x4247
+PID = 0x4249
 
 LITTLEFS_BLOCK_SIZE = 512
 LITTLEFS_BLOCK_COUNT = int((FS_TOTAL-32)/LITTLEFS_BLOCK_SIZE)
@@ -56,7 +56,7 @@ def write_littlefs_dump_to_file(data, output_path):
 
 def check_littlefs_dump_against_file(data):
 
-    with open("littlefs_blob", "r") as output:
+    with open("littlefs_blob_uploader", "r") as output:
         fs_dump = bytearray.fromhex(output.read())
         if list(fs_dump) == list(data):
             return True
@@ -65,7 +65,7 @@ def check_littlefs_dump_against_file(data):
 
 
 def get_littlefs_image():
-    with open("littlefs_blob", "r") as output:
+    with open("littlefs_blob_uploader", "r") as output:
         fs_dump = bytearray.fromhex(output.read())
 
     return fs_dump

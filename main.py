@@ -275,10 +275,11 @@ def update_multiple_provisioned(ctx, ):
 
         print("waiting")
 
-        device.wait_for_detect()
+        #device.wait_for_detect()
         time.sleep(0.5)
 
         try:
+            quest_marker.crypto.sendWake()
             board_serial, atsha_serial = quest_marker.get_serial_numbers()
 
             quest_marker.write_eeprom(board_serial)
@@ -289,7 +290,6 @@ def update_multiple_provisioned(ctx, ):
                 0x00
             )
 
-            quest_marker.crypto.sendWake()
 
             quest_marker.crypto.encrypted_write(
                 0x00, div_key, 0x0F,
@@ -306,7 +306,7 @@ def update_multiple_provisioned(ctx, ):
             device.set_status_led(True)
         except Exception as e:
             print("FAILED TO UPDATE")
-            print(e)
+            raise(e)
 
         device.wait_for_no_detect()
         device.set_status_led(False)
